@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Refino - Ragnarok</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            overflow: hidden;
+        }
+
+        header {
+            background: white;
+            padding: 32px 40px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 16px;
+            font-weight: 400;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 0;
+            min-height: 600px;
+        }
+
+        .config-panel {
+            background: #f8fafc;
+            padding: 32px;
+            border-right: 1px solid #e2e8f0;
+        }
+
+        .results-panel {
+            padding: 32px;
+            background: white;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #374151;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.2s;
+            background: white;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .checkbox-group input {
+            width: 18px;
+            height: 18px;
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+            font-weight: 500;
+        }
+
+        .btn {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-top: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:hover {
+            background: #1e293b;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+
+        .spinner {
+            border: 3px solid #f1f5f9;
+            border-top: 3px solid #0f172a;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results-header {
+            margin-bottom: 24px;
+        }
+
+        .results-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .results-subtitle {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .event-badge {
+            background: #ef4444;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+            margin-left: 12px;
+        }
+
+        .strategy-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+            transition: all 0.2s;
+        }
+
+        .strategy-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .strategy-card.best {
+            border-color: #0f172a;
+            background: #f8fafc;
+        }
+
+        .strategy-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .strategy-rank {
+            background: #0f172a;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .strategy-desc {
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 16px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-weight: 600;
+            font-size: 16px;
+            color: #0f172a;
+            margin-bottom: 2px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .summary {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 24px;
+            margin-top: 32px;
+        }
+
+        .summary-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 16px;
+        }
+
+        .summary-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .summary-strategy {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #374151;
+        }
+
+        .summary-stats {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #374151;
+        }
+
+        .summary-stats strong {
+            color: #0f172a;
+        }
+
+        .warning {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: #92400e;
+        }
+
+        .footer {
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            padding: 24px 32px;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .footer-title {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 12px;
+        }
+
+        .footer-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .footer-stat {
+            margin-bottom: 8px;
+        }
+
+        @media (max-width: 968px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .config-panel {
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+            
+            .summary-content {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            
+            .footer-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            header {
+                padding: 24px;
+            }
+            
+            .config-panel, .results-panel {
+                padding: 24px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+        }
+
+        .section-divider {
+            height: 1px;
+            background: #e2e8f0;
+            margin: 24px 0;
+        }
+
+        .simulations-info {
+            background: #e0f2fe;
+            border: 1px solid #7dd3fc;
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: #0c4a6e;
+        }
+
+        .optimization-info {
+            background: #d1fae5;
+            border: 1px solid #34d399;
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: #065f46;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Simulador de Refino</h1>
+            <div class="subtitle">Otimize seu refinamento no Ragnarok Online</div>
+        </header>
+        
+        <div class="content">
+            <div class="config-panel">
+                <div class="form-group">
+                    <label for="target">Refino Target</label>
+                    <select id="target">
+                        <option value="8">+8</option>
+                        <option value="9">+9</option>
+                        <option value="10">+10</option>
+                        <option value="11" selected>+11</option>
+                        <option value="12">+12</option>
+                        <option value="13">+13</option>
+                        <option value="14">+14</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="pBSB">Preço do BSB</label>
+                    <input type="number" id="pBSB" value="3300" min="0">
+                </div>
+                
+                <div class="form-group">
+                    <label for="pMP">Preço do MP</label>
+                    <input type="number" id="pMP" value="2180" min="0">
+                </div>
+                
+                <div class="form-group">
+                    <label for="pME">Preço do ME</label>
+                    <input type="number" id="pME" value="420" min="0">
+                </div>
+                
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="refineEvent">
+                        <label for="refineEvent">Evento de Refino Ativo</label>
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="runSimulation()">
+                    Executar Simulação
+                </button>
+            </div>
+            
+            <div class="results-panel">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div>Calculando melhores estratégias...</div>
+                </div>
+                
+                <div class="results" id="results">
+                    <!-- Resultados serão inseridos aqui via JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="footer-title">Significado das Estatísticas</div>
+            <div class="footer-stats">
+                <div class="footer-stat">
+                    <strong>Custo Médio:</strong> Valor esperado de zeny gasto para atingir o target
+                </div>
+                <div class="footer-stat">
+                    <strong>Desvio Padrão:</strong> Medida da variação dos custos entre diferentes simulações
+                </div>
+                <div class="footer-stat">
+                    <strong>Coef. Variação:</strong> Desvio padrão dividido pela média (menor = mais previsível)
+                </div>
+                <div class="footer-stat">
+                    <strong>Intervalo Típico:</strong> Faixa onde 68% dos custos se concentram (média ± desvio padrão)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class RefinoSimulador {
+            constructor(precos, refineEvent = false) {
+                this.pBSB = precos.pBSB;
+                this.pMP = precos.pMP;
+                this.pME = precos.pME;
+                this.refineEvent = refineEvent;
+                
+                if (refineEvent) {
+                    this.chances = {
+                        '7_8': 0.6, '8_9': 0.5, '9_10': 0.35, '10_11': 0.2,
+                        '11_12': 0.2, '12_13': 0.16, '13_14': 0.16
+                    };
+                } else {
+                    this.chances = {
+                        '7_8': 0.4, '8_9': 0.4, '9_10': 0.2, '10_11': 0.08,
+                        '11_12': 0.08, '12_13': 0.08, '13_14': 0.08
+                    };
+                }
+                
+                this.BSB_necessarios = {
+                    '7_8': 1, '8_9': 2, '9_10': 4, '10_11': 7,
+                    '11_12': 11, '12_13': 16, '13_14': 22
+                };
+            }
+
+            getNumSimulacoes(target) {
+                if (target < 10) return 50000;
+                if (target < 12) return 30000;
+                return 10000;
+            }
+            
+            simularEstrategia(estrategia, target, numSimulacoes, melhoresMedias = [], timeoutMs = 30000) {
+                const custos = [];
+                const startTime = Date.now();
+                const maxTime = timeoutMs;
+                const earlyTerminationThreshold = 1000;
+                
+                for (let i = 0; i < numSimulacoes; i++) {
+                    // Verificar timeout a cada 1000 simulações
+                    if (i % 1000 === 0 && Date.now() - startTime > maxTime) {
+                        console.warn(`Timeout na estratégia ${estrategia.join('')} após ${i} simulações`);
+                        break;
+                    }
+                    
+                    // Early termination: se após 1000 simulações a média não estiver no top 5, interrompe
+                    if (i === earlyTerminationThreshold && melhoresMedias.length >= 5) {
+                        const mediaAtual = custos.reduce((a, b) => a + b, 0) / custos.length;
+                        const piorMelhor = Math.max(...melhoresMedias);
+                        
+                        if (mediaAtual > piorMelhor * 1.5) { // 50% pior que o pior do top 5
+                            console.log(`Early termination para estratégia ${estrategia.join('')} - média muito alta`);
+                            break;
+                        }
+                    }
+                    
+                    let nivel = 7;
+                    let custoAcumulado = 0;
+                    
+                    while (nivel < target) {
+                        const etapaKey = `${nivel}_${nivel + 1}`;
+                        
+                        // Para target +8, só temos +7→+8 (sempre usa BSB)
+                        const usarBSB = nivel === 7 ? true : (estrategia[nivel - 8] === 'B');
+                        
+                        if (usarBSB) {
+                            custoAcumulado += this.BSB_necessarios[etapaKey] * this.pBSB + this.pME;
+                        } else {
+                            custoAcumulado += this.pMP;
+                        }
+                        
+                        if (Math.random() < this.chances[etapaKey]) {
+                            nivel++;
+                        } else {
+                            if (!usarBSB) {
+                                nivel = Math.max(7, nivel - 1);
+                            }
+                        }
+                    }
+                    
+                    custos.push(custoAcumulado);
+                }
+                
+                if (custos.length === 0) {
+                    return { media: Infinity, desvio: 0, cv: 0, simulacoesCompletas: 0 };
+                }
+                
+                const media = custos.reduce((a, b) => a + b, 0) / custos.length;
+                const desvio = Math.sqrt(custos.reduce((sq, n) => sq + Math.pow(n - media, 2), 0) / custos.length);
+                
+                return { 
+                    media, 
+                    desvio, 
+                    cv: desvio / media,
+                    simulacoesCompletas: custos.length
+                };
+            }
+            
+            testarTodasEstrategias(target, numSimulacoes) {
+                const numEtapas = target - 8;
+                if (numEtapas < 0) return { resultados: {}, estrategiasComTimeout: 0, estrategiasEarlyTermination: 0 };
+                
+                // Para target +8, só existe uma estratégia (apenas +7→+8)
+                const combinacoes = numEtapas === 0 ? [[]] : this.gerarCombinacoes(['B', 'N'], numEtapas);
+                const resultados = {};
+                const timeoutMs = target > 11 ? Math.floor(numSimulacoes / 3333) * 1000 : 30000;
+                let estrategiasComTimeout = 0;
+                let estrategiasEarlyTermination = 0;
+                
+                console.log(`Timeout configurado: ${timeoutMs}ms para target +${target}`);
+                
+                // Array para armazenar as melhores médias para early termination
+                let melhoresMedias = [];
+                
+                for (const estrategia of combinacoes) {
+                    const stats = this.simularEstrategia(estrategia, target, numSimulacoes, melhoresMedias, timeoutMs);
+                    const chaveEstrategia = estrategia.join('');
+                    resultados[chaveEstrategia] = stats;
+                    
+                    // Atualizar lista de melhores médias para early termination
+                    if (stats.media < Infinity) {
+                        melhoresMedias.push(stats.media);
+                        melhoresMedias.sort((a, b) => a - b);
+                        // Manter apenas as 5 melhores
+                        if (melhoresMedias.length > 5) {
+                            melhoresMedias = melhoresMedias.slice(0, 5);
+                        }
+                    }
+                    
+                    if (stats.simulacoesCompletas < numSimulacoes) {
+                        if (stats.simulacoesCompletas === 1000) {
+                            estrategiasEarlyTermination++;
+                        } else {
+                            estrategiasComTimeout++;
+                        }
+                    }
+                }
+                
+                if (estrategiasComTimeout > 0 || estrategiasEarlyTermination > 0) {
+                    console.warn(`${estrategiasComTimeout} estratégias por timeout, ${estrategiasEarlyTermination} por early termination`);
+                }
+                
+                return { resultados, estrategiasComTimeout, estrategiasEarlyTermination };
+            }
+            
+            gerarCombinacoes(itens, length) {
+                const result = [];
+                
+                function backtrack(current) {
+                    if (current.length === length) {
+                        result.push([...current]);
+                        return;
+                    }
+                    
+                    for (const item of itens) {
+                        current.push(item);
+                        backtrack(current);
+                        current.pop();
+                    }
+                }
+                
+                backtrack([]);
+                return result;
+            }
+            
+            descreverEstrategia(estrategia, target) {
+                const descricoes = ['+7→+8: BSB+ME'];
+                const estrategiaArray = estrategia.split('');
+                
+                for (let i = 0; i < estrategiaArray.length; i++) {
+                    const nivelInicio = 8 + i;
+                    const nivelFim = 9 + i;
+                    if (nivelFim <= target) {
+                        const decisao = estrategiaArray[i];
+                        descricoes.push(`+${nivelInicio}→+${nivelFim}: ${decisao === 'B' ? 'BSB+ME' : 'MP'}`);
+                    }
+                }
+                
+                return descricoes.join(' | ');
+            }
+        }
+        
+        function runSimulation() {
+            const target = parseInt(document.getElementById('target').value);
+            const pBSB = parseInt(document.getElementById('pBSB').value);
+            const pMP = parseInt(document.getElementById('pMP').value);
+            const pME = parseInt(document.getElementById('pME').value);
+            const refineEvent = document.getElementById('refineEvent').checked;
+            
+            const simulador = new RefinoSimulador(
+                { pBSB, pMP, pME }, 
+                refineEvent
+            );
+            
+            const numSimulacoes = simulador.getNumSimulacoes(target);
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            
+            setTimeout(() => {
+                const { resultados, estrategiasComTimeout, estrategiasEarlyTermination } = simulador.testarTodasEstrategias(target, numSimulacoes);
+                
+                const resultadosArray = Object.entries(resultados)
+                    .filter(([, stats]) => stats.simulacoesCompletas > 0 && stats.media < Infinity)
+                    .sort(([, a], [, b]) => a.media - b.media)
+                    .slice(0, 5);
+                
+                let html = `
+                    <div class="results-header">
+                        <div class="results-title">
+                            Resultados para +7 → +${target}
+                            ${refineEvent ? '<span class="event-badge">EVENTO ATIVO</span>' : ''}
+                        </div>
+                        <div class="results-subtitle">
+                            Preços: BSB = ${pBSB.toLocaleString()} | MP = ${pMP.toLocaleString()} | ME = ${pME.toLocaleString()}
+                        </div>
+                        <div class="simulations-info">
+                            Simulações executadas: ${numSimulacoes.toLocaleString()} (automático baseado no target)
+                        </div>
+                `;
+                
+                if (estrategiasComTimeout > 0 || estrategiasEarlyTermination > 0) {
+                    html += `<div class="optimization-info">`;
+                    if (estrategiasEarlyTermination > 0) {
+                        html += `<strong>Otimização:</strong> ${estrategiasEarlyTermination} estratégias foram interrompidas antecipadamente por terem custo muito alto. `;
+                    }
+                    if (estrategiasComTimeout > 0) {
+                        html += `<strong>Timeout:</strong> ${estrategiasComTimeout} estratégias foram interrompidas por tempo limite.`;
+                    }
+                    html += `</div>`;
+                }
+                
+                html += `</div>`;
+                
+                resultadosArray.forEach(([estrategia, stats], index) => {
+                    const descricao = simulador.descreverEstrategia(estrategia, target);
+                    const isBest = index === 0;
+                    const intervaloMin = Math.max(0, stats.media - stats.desvio);
+                    const intervaloMax = stats.media + stats.desvio;
+                    
+                    html += `
+                        <div class="strategy-card ${isBest ? 'best' : ''}">
+                            <div class="strategy-header">
+                                <div class="strategy-rank">Posição #${index + 1}</div>
+                            </div>
+                            <div class="strategy-desc">${descricao}</div>
+                            <div class="stats">
+                                <div class="stat">
+                                    <div class="stat-value">${stats.media.toLocaleString('pt-BR', {maximumFractionDigits: 0})}</div>
+                                    <div class="stat-label">Custo Médio</div>
+                                </div>
+                                <div class="stat">
+                                    <div class="stat-value">${stats.desvio.toLocaleString('pt-BR', {maximumFractionDigits: 0})}</div>
+                                    <div class="stat-label">Desvio Padrão</div>
+                                </div>
+                                <div class="stat">
+                                    <div class="stat-value">${stats.cv.toFixed(3)}</div>
+                                    <div class="stat-label">Coef. Variação</div>
+                                </div>
+                                <div class="stat">
+                                    <div class="stat-value">${intervaloMin.toLocaleString('pt-BR', {maximumFractionDigits: 0})} - ${intervaloMax.toLocaleString('pt-BR', {maximumFractionDigits: 0})}</div>
+                                    <div class="stat-label">Intervalo Típico</div>
+                                </div>
+                            </div>
+                            ${stats.simulacoesCompletas < numSimulacoes ? 
+                                `<div style="font-size: 12px; color: #dc2626; margin-top: 8px;">
+                                    Baseado em ${stats.simulacoesCompletas.toLocaleString()} simulações
+                                    ${stats.simulacoesCompletas === 1000 ? '(early termination)' : '(timeout)'}
+                                </div>` : ''}
+                        </div>
+                    `;
+                });
+                
+                if (resultadosArray.length > 0) {
+                    const melhor = resultadosArray[0];
+                    const intervaloMinMelhor = Math.max(0, melhor[1].media - melhor[1].desvio);
+                    const intervaloMaxMelhor = melhor[1].media + melhor[1].desvio;
+                    
+                    html += `
+                        <div class="section-divider"></div>
+                        <div class="summary">
+                            <div class="summary-title">Melhor Estratégia</div>
+                            <div class="summary-content">
+                                <div class="summary-strategy">
+                                    <strong>Estratégia:</strong><br>
+                                    ${simulador.descreverEstrategia(melhor[0], target)}
+                                </div>
+                                <div class="summary-stats">
+                                    <strong>Estatísticas:</strong><br>
+                                    Custo Médio: ${melhor[1].media.toLocaleString('pt-BR', {maximumFractionDigits: 0})}<br>
+                                    Desvio Padrão: ${melhor[1].desvio.toLocaleString('pt-BR', {maximumFractionDigits: 0})}<br>
+                                    Coef. Variação: ${melhor[1].cv.toFixed(3)}<br>
+                                    Intervalo Típico: ${intervaloMinMelhor.toLocaleString('pt-BR', {maximumFractionDigits: 0})} - ${intervaloMaxMelhor.toLocaleString('pt-BR', {maximumFractionDigits: 0})}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="warning">
+                            Nenhuma estratégia completou as simulações dentro do tempo limite. 
+                            Tente escolher um target menor.
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('results').innerHTML = html;
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('results').style.display = 'block';
+            }, 100);
+        }
+        
+        window.onload = runSimulation;
+    </script>
+</body>
+</html>
